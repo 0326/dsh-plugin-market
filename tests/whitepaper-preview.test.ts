@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseRoute } from "../src/react-app/lib/router";
 import manifest from "../src/react-app/content/whitepaper/manifest.json";
-import { WHITEPAPER_LATEST_PUBLISHED, WHITEPAPER_PUBLISHED_RELEASES } from "../src/shared/whitepaper-release";
+import { WHITEPAPER_DEFAULT_VERSION, WHITEPAPER_LATEST_PUBLISHED, WHITEPAPER_PUBLISHED_RELEASES } from "../src/shared/whitepaper-release";
 import { canonicalRedirect } from "../src/worker/canonical";
 
 const host = "whitepaper.dsh-plugin.market";
@@ -23,10 +23,14 @@ describe("whitepaper preview visibility", () => {
 		expect(canonicalRedirect(new Request("https://" + host + "/" + upstreamLatest + "/evolution"))).toBeNull();
 	});
 
-	it("does not promote a preview through the latest redirect or published release list", () => {
+	it("opens the latest preview by default without promoting it to published", () => {
 		expect(upstreamLatest).not.toBe(WHITEPAPER_LATEST_PUBLISHED);
+		expect(WHITEPAPER_DEFAULT_VERSION).toBe(upstreamLatest);
+		expect(canonicalRedirect(new Request("https://" + host + "/"))?.headers.get("location"))
+			.toBe("https://" + host + "/" + upstreamLatest + "/overview");
 		expect(canonicalRedirect(new Request("https://" + host + "/latest/overview"))?.headers.get("location"))
-			.toBe("https://" + host + "/" + WHITEPAPER_LATEST_PUBLISHED + "/overview");
+			.toBe("https://" + host + "/" + upstreamLatest + "/overview");
+		expect(canonicalRedirect(new Request("https://" + host + "/" + WHITEPAPER_LATEST_PUBLISHED + "/overview"))).toBeNull();
 		expect(WHITEPAPER_PUBLISHED_RELEASES.map((release) => release.id)).not.toContain(upstreamLatest);
 	});
 });

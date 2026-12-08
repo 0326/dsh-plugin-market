@@ -20,7 +20,7 @@ sources:
 
 DeepSeek Harness（DSH）是一个开源 Agent Harness。它建立在 Cordis 之上，产品能力通过插件组合形成；模型适配器、Tool Registry、Session Log、Agent Loop 等都处在可替换的插件树中。
 
-> 预览基线为 `dsh-v0.2.2-rc.5`（`9c2670d3`）；站点默认仍为 `v0.1.5-rc.2`。先读[版本演进](/whitepaper/v0.2.2-rc.5/evolution)，再按工作需要进入机制与迁移章节。旧版继承内容以各页的 Preview 提示为准。
+> 预览基线为 `dsh-v0.2.2-rc.5`（`9c2670d3`）；站点默认打开本预览，最后已发布版仍为 `v0.1.5-rc.2`。先读[版本演进](/whitepaper/v0.2.2-rc.5/evolution)，再按工作需要进入机制与迁移章节。旧版继承内容以各页的 Preview 提示为准。
 
 ## 本白皮书的特点
 

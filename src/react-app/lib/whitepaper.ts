@@ -1,3 +1,4 @@
+import { WHITEPAPER_DEFAULT_VERSION } from "../../shared/whitepaper-release";
 import whitepaperManifest from "../content/whitepaper/manifest.json";
 
 export interface WhitepaperSource {
@@ -178,7 +179,7 @@ export const WHITEPAPER_LATEST_VERSION = manifest.policy.latestPublished;
 export const WHITEPAPER_UPSTREAM_LATEST = manifest.policy.upstreamLatest;
 
 export function resolveWhitepaperVersion(requested: string): WhitepaperVersion | undefined {
-	const id = requested === "latest" ? WHITEPAPER_LATEST_VERSION : requested;
+	const id = requested === "latest" ? WHITEPAPER_DEFAULT_VERSION : requested;
 	return WHITEPAPER_VERSIONS.find((version) => version.id === id);
 }
 

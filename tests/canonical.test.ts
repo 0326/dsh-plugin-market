@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { WHITEPAPER_DEFAULT_VERSION } from "../src/shared/whitepaper-release";
 import { canonicalRedirect } from "../src/worker/canonical";
 
 describe("canonical URL redirects", () => {
@@ -33,16 +34,22 @@ describe("canonical URL redirects", () => {
 		expect(response?.headers.get("location")).toBe("https://whitepaper.dsh-plugin.market/v0.1.5-rc.2/overview?from=old");
 	});
 
-	it("redirects the whitepaper root to the concrete latest version", () => {
+	it("redirects the whitepaper root to the current default version", () => {
 		const response = canonicalRedirect(new Request("https://whitepaper.dsh-plugin.market/"));
 		expect(response?.status).toBe(302);
-		expect(response?.headers.get("location")).toBe("https://whitepaper.dsh-plugin.market/v0.1.5-rc.2/overview");
+		expect(response?.headers.get("location")).toBe(`https://whitepaper.dsh-plugin.market/${WHITEPAPER_DEFAULT_VERSION}/overview`);
 	});
 
 	it("redirects latest aliases to the concrete latest chapter", () => {
 		const response = canonicalRedirect(new Request("https://whitepaper.dsh-plugin.market/latest/runtime"));
 		expect(response?.status).toBe(302);
-		expect(response?.headers.get("location")).toBe("https://whitepaper.dsh-plugin.market/v0.1.5-rc.2/runtime");
+		expect(response?.headers.get("location")).toBe(`https://whitepaper.dsh-plugin.market/${WHITEPAPER_DEFAULT_VERSION}/runtime`);
+	});
+
+	it("sends the legacy latest alias to the latest chapter without losing the query", () => {
+		const response = canonicalRedirect(new Request("https://dsh-plugin.market/whitepaper/latest/runtime?from=old"));
+		expect(response?.status).toBe(302);
+		expect(response?.headers.get("location")).toBe(`https://whitepaper.dsh-plugin.market/${WHITEPAPER_DEFAULT_VERSION}/runtime?from=old`);
 	});
 
 	it("redirects the phase-one whitepaper path on the subdomain to the short path", () => {
