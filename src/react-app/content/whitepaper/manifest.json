@@ -20,7 +20,7 @@
       "master"
     ],
     "sourcePolicy": "official-only",
-    "upstreamLatest": "v0.2.1-rc.3",
+    "upstreamLatest": "v0.2.2-rc.5",
     "latestPublished": "v0.1.5-rc.2",
     "expectedBodyGroups": 5,
     "requiredAppendices": [
@@ -505,6 +505,110 @@
     }
   ],
   "versions": [
+    {
+      "id": "v0.2.2-rc.5",
+      "label": "v0.2.2-rc.5",
+      "tag": "dsh-v0.2.2-rc.5",
+      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "releasedAt": "2026-11-18",
+      "channel": "rc",
+      "status": "preview",
+      "documentationRevision": 1,
+      "verifiedAt": "2026-12-08",
+      "contentRoot": "src/react-app/content/whitepaper/v0.2.2-rc.5",
+      "assetRoot": "public/whitepaper/diagrams/v0.2.2-rc.5",
+      "sourceLocks": [
+        {
+          "sourceId": "dsh-upstream",
+          "ref": "dsh-v0.2.2-rc.5",
+          "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+          "accessed": "2026-12-08"
+        }
+      ],
+      "groups": [
+        {
+          "id": "orientation",
+          "title": "一、认识 DSH",
+          "kind": "body",
+          "order": 10,
+          "articles": [
+            "overview",
+            "reading-paths"
+          ]
+        },
+        {
+          "id": "runtime-foundations",
+          "title": "二、运行时基础",
+          "kind": "body",
+          "order": 20,
+          "articles": [
+            "composition",
+            "boot-config",
+            "agent-core",
+            "runtime",
+            "session-state"
+          ]
+        },
+        {
+          "id": "orchestration",
+          "title": "三、编排与能力",
+          "kind": "body",
+          "order": 30,
+          "articles": [
+            "capability-seams",
+            "core-capabilities",
+            "presets",
+            "subagent-workflow-jobs",
+            "subagent-delegation",
+            "workflow-orchestration",
+            "jobs-background",
+            "agent-teams",
+            "hooks-interception"
+          ]
+        },
+        {
+          "id": "product-extension",
+          "title": "四、产品与扩展",
+          "kind": "body",
+          "order": 40,
+          "articles": [
+            "web-client",
+            "plugin-development",
+            "extension-map",
+            "sdk-acp-webhook",
+            "sdk",
+            "acp",
+            "webhook"
+          ]
+        },
+        {
+          "id": "production-evolution",
+          "title": "五、生产、边界与演进",
+          "kind": "body",
+          "order": 50,
+          "articles": [
+            "security-permissions",
+            "diagnostics-observability",
+            "reliability-evaluation",
+            "limits",
+            "evolution"
+          ]
+        },
+        {
+          "id": "appendices",
+          "title": "附录与规范",
+          "kind": "appendix",
+          "order": 60,
+          "articles": [
+            "appendix-glossary",
+            "appendix-conventions",
+            "appendix-lifecycle",
+            "appendix-capability-index",
+            "appendix-source-index"
+          ]
+        }
+      ]
+    },
     {
       "id": "v0.2.1-rc.3",
       "label": "v0.2.1-rc.3",

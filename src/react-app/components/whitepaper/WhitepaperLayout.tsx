@@ -6,6 +6,7 @@ import {
 	extractToc,
 	groupForChapter,
 	officialSourceUrl,
+	WHITEPAPER_UPSTREAM_LATEST,
 	WHITEPAPER_VERSIONS,
 	type WhitepaperChapter,
 	type WhitepaperVersion,
@@ -89,7 +90,7 @@ export function WhitepaperLayout({ version, chapter, notFound = false }: Whitepa
 	const index = version.chapters.findIndex((item) => item.id === chapter.id);
 	const previous = index > 0 ? version.chapters[index - 1] : undefined;
 	const next = index >= 0 ? version.chapters[index + 1] : undefined;
-	const newestPreview = WHITEPAPER_VERSIONS.find((item) => item.status === "preview" && item.id !== version.id);
+	const newestPreview = WHITEPAPER_VERSIONS.find((item) => item.status === "preview" && item.id === WHITEPAPER_UPSTREAM_LATEST);
 
 	return (
 		<div className="whitepaper-shell">

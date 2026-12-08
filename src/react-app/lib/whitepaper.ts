@@ -76,6 +76,7 @@ interface WhitepaperRelease {
 interface WhitepaperManifest {
 	policy: {
 		latestPublished: string;
+		upstreamLatest: string;
 	};
 	articles: WhitepaperArticleDefinition[];
 	versions: WhitepaperRelease[];
@@ -174,6 +175,7 @@ function buildVersion(release: WhitepaperRelease): WhitepaperVersion {
 
 export const WHITEPAPER_VERSIONS: WhitepaperVersion[] = manifest.versions.map(buildVersion);
 export const WHITEPAPER_LATEST_VERSION = manifest.policy.latestPublished;
+export const WHITEPAPER_UPSTREAM_LATEST = manifest.policy.upstreamLatest;
 
 export function resolveWhitepaperVersion(requested: string): WhitepaperVersion | undefined {
 	const id = requested === "latest" ? WHITEPAPER_LATEST_VERSION : requested;
