@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { WhitepaperLayout } from "../components/whitepaper/WhitepaperLayout";
 import type { Route } from "../lib/router";
-import { chapterForSlug, resolveWhitepaperVersion, WHITEPAPER_LATEST_VERSION, WHITEPAPER_VERSIONS } from "../lib/whitepaper";
+import { chapterForSlug, resolveWhitepaperVersion, WHITEPAPER_VERSIONS } from "../lib/whitepaper";
+import { WHITEPAPER_DEFAULT_VERSION } from "../../shared/whitepaper-release";
 import { whitepaperHrefForHost } from "../../shared/site-routing";
 
 interface WhitepaperProps {
@@ -37,7 +38,7 @@ export default function Whitepaper({ route }: WhitepaperProps) {
 				<p className="wp-kicker">DSH DEVELOPER WHITEPAPER</p>
 				<h1>未收录该 DSH 版本</h1>
 				<p>当前可阅读版本：{WHITEPAPER_VERSIONS.map((item) => item.label).join("、")}。</p>
-				<a className="btn btn-neutral" href={canonicalHref(WHITEPAPER_LATEST_VERSION)}>打开最新版本</a>
+				<a className="btn btn-neutral" href={canonicalHref(WHITEPAPER_DEFAULT_VERSION)}>打开最新版本</a>
 			</section>
 		);
 	}

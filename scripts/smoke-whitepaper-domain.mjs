@@ -13,7 +13,12 @@ if (!manifest.policy?.latestPublished) throw new Error("manifest.json does not d
 
 const whitepaperOrigin = `https://${whitepaperDomain.hostname}`;
 const marketOrigin = "https://dsh-plugin.market";
-const concretePath = `/${encodeURIComponent(manifest.policy.latestPublished)}/overview`;
+const defaultVersion = manifest.versions.find((version) => version.id === manifest.policy.upstreamLatest)
+  ?? manifest.versions.find((version) => version.id === manifest.policy.latestPublished);
+if (!defaultVersion) throw new Error("Whitepaper manifest does not contain an entry version");
+const publishedPath = `/${encodeURIComponent(manifest.policy.latestPublished)}/overview`;
+const publishedUrl = `${whitepaperOrigin}${publishedPath}`;
+const concretePath = `/${encodeURIComponent(defaultVersion.id)}/overview`;
 const concreteUrl = `${whitepaperOrigin}${concretePath}`;
 const attempts = 12;
 const delayMs = 5_000;
@@ -34,9 +39,12 @@ async function checkMigration() {
 
   const legacyUrl = `${marketOrigin}/whitepaper/${encodeURIComponent(manifest.policy.latestPublished)}/overview`;
   const legacyResponse = await fetch(legacyUrl, { redirect: "manual" });
-  if (legacyResponse.status !== 301 || legacyResponse.headers.get("location") !== concreteUrl) {
+  if (legacyResponse.status !== 301 || legacyResponse.headers.get("location") !== publishedUrl) {
     throw new Error(`legacy redirect mismatch: ${legacyResponse.status} ${legacyResponse.headers.get("location")}`);
   }
+
+  const publishedResponse = await fetch(publishedUrl, { redirect: "manual" });
+  if (publishedResponse.status !== 200) throw new Error(`${publishedUrl} returned ${publishedResponse.status}`);
 
   const robotsResponse = await fetch(`${whitepaperOrigin}/robots.txt`);
   const robots = await robotsResponse.text();
@@ -46,8 +54,11 @@ async function checkMigration() {
 
   const sitemapResponse = await fetch(`${whitepaperOrigin}/sitemap.xml`);
   const sitemap = await sitemapResponse.text();
-  if (sitemapResponse.status !== 200 || !sitemap.includes(`<loc>${concreteUrl}</loc>`)) {
+  if (sitemapResponse.status !== 200 || !sitemap.includes(`<loc>${publishedUrl}</loc>`)) {
     throw new Error(`whitepaper sitemap.xml is invalid (${sitemapResponse.status})`);
+  }
+  if (defaultVersion.status === "preview" && sitemap.includes(`<loc>${concreteUrl}</loc>`)) {
+    throw new Error("whitepaper sitemap.xml includes the preview entry");
   }
 }
 

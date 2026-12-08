@@ -1,6 +1,6 @@
 import { isSeoPagePath } from "./seo";
 import { MARKET_HOST, WHITEPAPER_HOST, isMarketHost, isWhitepaperHost, stripLegacyWhitepaperPrefix, whitepaperPath } from "../shared/site-routing";
-import { WHITEPAPER_LATEST_PUBLISHED } from "../shared/whitepaper-release";
+import { WHITEPAPER_DEFAULT_VERSION } from "../shared/whitepaper-release";
 
 export const CANONICAL_HOST = MARKET_HOST;
 
@@ -27,7 +27,7 @@ function whitepaperDestination(pathname: string): { path: string; status: 301 | 
 	const segments = stripped.split("/").filter(Boolean);
 	if (segments.length === 1 && segments[0] === "versions") return { path: "/versions", status: 301 };
 	if (segments[0] === "latest") {
-		return { path: whitepaperPath(WHITEPAPER_LATEST_PUBLISHED, segments[1] ?? "overview"), status: 302 };
+		return { path: whitepaperPath(WHITEPAPER_DEFAULT_VERSION, segments[1] ?? "overview"), status: 302 };
 	}
 	if (segments.length === 1 && segments[0]) return { path: whitepaperPath(segments[0], "overview"), status: 301 };
 	if (segments.length >= 2 && segments[0] && segments[1]) return { path: whitepaperPath(segments[0], segments[1]), status: 301 };
@@ -77,14 +77,14 @@ export function canonicalRedirect(request: Request): Response | null {
 	if (whitepaperHost) {
 		if (url.pathname === "/") {
 			url.protocol = "https:";
-			url.pathname = whitepaperPath(WHITEPAPER_LATEST_PUBLISHED, "overview");
+			url.pathname = whitepaperPath(WHITEPAPER_DEFAULT_VERSION, "overview");
 			return redirect(url, 302);
 		}
 
 		const latestMatch = /^\/latest(?:\/([^/]+))?\/?$/.exec(url.pathname);
 		if (latestMatch) {
 			url.protocol = "https:";
-			url.pathname = whitepaperPath(WHITEPAPER_LATEST_PUBLISHED, latestMatch[1] ?? "overview");
+			url.pathname = whitepaperPath(WHITEPAPER_DEFAULT_VERSION, latestMatch[1] ?? "overview");
 			return redirect(url, 302);
 		}
 

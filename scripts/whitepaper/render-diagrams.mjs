@@ -35,6 +35,17 @@ try {
       JSON.stringify({ args: ["--no-sandbox", "--disable-setuid-sandbox"] }),
       "utf8",
     );
+    // npx may restore the Mermaid CLI package without Puppeteer's separate
+    // browser cache. Resolve the matching browser with the same pinned CLI.
+    if (!process.env.PUPPETEER_EXECUTABLE_PATH) {
+      const browser = spawnSync("npx", [
+        "--yes",
+        `--package=@mermaid-js/mermaid-cli@${mermaidCliVersion}`,
+        "--call",
+        "puppeteer browsers install chrome-headless-shell",
+      ], { stdio: "inherit" });
+      if (browser.status !== 0) throw new Error("Could not provision the Chromium browser for Mermaid");
+    }
   }
 
   for (const version of manifest.versions) {
