@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PluginDetail, PluginListItem } from "../src/worker/db/repository";
 import type { PluginReadmeContent } from "../src/worker/github/readme-content";
-import { buildExploreSeoBody, buildLandingSeoBody, buildPluginJsonLd, buildPluginSeoBody, buildSitemapXml, isIndexableLandingPath, isSeoPagePath, resolveSeoSpec } from "../src/worker/seo";
+import { buildExploreSeoBody, buildHomeSeoBody, buildLandingSeoBody, buildPluginJsonLd, buildPluginSeoBody, buildSitemapXml, isIndexableLandingPath, isSeoPagePath, resolveSeoSpec } from "../src/worker/seo";
 
 function plugin(overrides: Partial<PluginListItem> = {}): PluginListItem {
 	return {
@@ -71,6 +71,13 @@ describe("buildSitemapXml", () => {
 });
 
 describe("edge SEO bodies", () => {
+	it("links to the registry and installation guide in homepage HTML without JavaScript", () => {
+		const html = buildHomeSeoBody();
+		expect(html).toContain('data-dsh-edge-body="home"');
+		expect(html).toContain('<a href="/plugins">Browse DSH plugins</a>');
+		expect(html).toContain('<a href="/guide/install-dsh-plugin">Read the DSH plugin installation guide</a>');
+	});
+
 	it("renders crawlable plugin links for the explore page", () => {
 		const html = buildExploreSeoBody([plugin()]);
 		expect(html).toContain("<h1>Explore DSH Plugins</h1>");
