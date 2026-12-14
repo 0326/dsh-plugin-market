@@ -165,7 +165,7 @@ function liveFactsHtml(facts: LiveSeoFacts): string {
 	return `<dl><div><dt>Format verified</dt><dd>${facts.verified}</dd></div><div><dt>Scanner version</dt><dd>${htmlEscape(facts.scannerVersion)}</dd></div><div><dt>DSH baseline</dt><dd>${htmlEscape(facts.dshVersion)}</dd></div><div><dt>Cordis baseline</dt><dd>${htmlEscape(facts.cordisVersion)}</dd></div><div><dt>Latest scan</dt><dd>${htmlEscape(facts.lastScanAt ?? "Unknown")}</dd></div></dl>`;
 }
 
-function buildHomeSeoBody(recent: PluginListItem[] = [], facts?: LiveSeoFacts): string {
+export function buildHomeSeoBody(recent: PluginListItem[] = [], facts?: LiveSeoFacts): string {
 	const copy = getContentSeoCopy("en").home;
 	const linkableRecent = recent.filter(isRegistryPluginLinkable).slice(0, 12);
 	const faq = copy.faq.map((item) => `<article><h3>${inlineHtml(item.question)}</h3><p>${inlineHtml(item.answer)}</p>${item.href ? `<a href="${htmlEscape(item.href)}">${inlineHtml(item.linkLabel ?? "Read more")}</a>` : ""}</article>`).join("\n");
@@ -173,12 +173,12 @@ function buildHomeSeoBody(recent: PluginListItem[] = [], facts?: LiveSeoFacts): 
 		? `<section aria-labelledby="seo-latest-title"><h2 id="seo-latest-title">Latest DSH plugins</h2><ol>${linkableRecent.map(pluginLink).join("\n")}</ol></section>`
 		: "";
 	return `<article data-dsh-edge-body="home" class="mx-auto max-w-7xl px-4 py-8">
-	<header><p>${inlineHtml(copy.sectionKicker)}</p><h1>${inlineHtml(copy.sectionTitle)}</h1><p>${inlineHtml(copy.sectionIntro)}</p></header>
+	<header><p>${inlineHtml(copy.sectionKicker)}</p><h1>${inlineHtml(copy.sectionTitle)}</h1><p>${inlineHtml(copy.sectionIntro)}</p><p><a href="/plugins">Browse DSH plugins</a></p></header>
 	<section aria-labelledby="seo-market-title"><h2 id="seo-market-title">${inlineHtml(copy.market.title)}</h2><p>${inlineHtml(copy.market.body)}</p><p><a href="/about">${inlineHtml(copy.market.about)}</a> · <a href="/trust">${inlineHtml(copy.market.trust)}</a></p></section>
 	<section aria-labelledby="seo-plugin-title"><h2 id="seo-plugin-title">${inlineHtml(copy.plugin.title)}</h2><p>${inlineHtml(copy.plugin.body)}</p><ul>${copy.plugin.capabilities.map((item) => `<li>${htmlEscape(item)}</li>`).join("\n")}</ul></section>
 	<section aria-labelledby="seo-works-title"><h2 id="seo-works-title">${inlineHtml(copy.works.title)}</h2><p>${inlineHtml(copy.works.body)}</p><ol>${copy.works.steps.map((item) => `<li>${inlineHtml(item)}</li>`).join("\n")}</ol></section>
 	${facts ? `<section aria-labelledby="seo-live-facts-title"><h2 id="seo-live-facts-title">Live registry facts</h2>${liveFactsHtml(facts)}</section>` : ""}
-	<section aria-labelledby="seo-install-title"><h2 id="seo-install-title">${inlineHtml(copy.install.title)}</h2><p>${inlineHtml(copy.install.body)}</p><pre><code>dsh plugin --profile web add github:owner/repo#&lt;scanned_commit&gt;</code></pre></section>
+	<section aria-labelledby="seo-install-title"><h2 id="seo-install-title">${inlineHtml(copy.install.title)}</h2><p>${inlineHtml(copy.install.body)}</p><pre><code>dsh plugin --profile web add github:owner/repo#&lt;scanned_commit&gt;</code></pre><p><a href="/guide/install-dsh-plugin">Read the DSH plugin installation guide</a></p></section>
 	<section aria-labelledby="seo-verified-title"><h2 id="seo-verified-title">${inlineHtml(copy.verified.title)}</h2><p><strong>${inlineHtml(copy.verified.warning)}</strong> — ${inlineHtml(copy.verified.body)}</p><ul>${copy.verified.items.map((item) => `<li><strong>${htmlEscape(item.label)}</strong>: ${inlineHtml(item.text)}</li>`).join("\n")}</ul><a href="/trust">${inlineHtml(copy.verified.learn)}</a></section>
 	${latest}
 	<section aria-labelledby="seo-faq-title"><h2 id="seo-faq-title">${inlineHtml(copy.faqTitle)}</h2>${faq}</section>
