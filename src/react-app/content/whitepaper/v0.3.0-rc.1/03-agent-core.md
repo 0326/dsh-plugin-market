@@ -23,7 +23,7 @@ sources:
 
 ## RC.1：由调用方持有 Agent 生命周期
 
-新建和恢复使用 `ctx.agents.create()` / `ctx.agents.resume()`。默认循环注册 factory，但宿主不再从旧 `ctx.agentLoop.factory` 取实现。创建成功返回 `AgentHandle`，其中的 `dispose()` 用来停止并等待循环退出、撤销 Agent 与 Session membership，再释放作用域。按 ID 查询只得到 `Agent`，不等于持有可以释放该实例的句柄。
+新建和恢复使用 `ctx.agents.create()` / `ctx.agents.resume()`。默认循环仍注册 factory。旧代码若直接调用 `ctx.agentLoop.createAgent()`、`resume()` 或 `createFromData()`，改调 `ctx.agents.create()`、`resume()` 或 `createFromData()`；已有 registry 调用不用为此改入口。创建成功返回 `AgentHandle`，其中的 `dispose()` 用来停止并等待循环退出、撤销 Agent 与 Session membership，再释放作用域。按 ID 查询只得到 `Agent`，不等于持有可以释放该实例的句柄。
 
 创建和恢复要等初始化与发布阶段完成。若后续声明监听器失败，启动应拒绝并清理；先前已经送出的通知仍可能被观察到，消费者不能把 `created` 看成永不回滚的提交信号。验收时对同一会话分别跑成功、初始化失败、创建方释放三条路径。
 
