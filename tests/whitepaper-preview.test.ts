@@ -23,6 +23,14 @@ describe("whitepaper preview visibility", () => {
 		expect(canonicalRedirect(new Request("https://" + host + "/" + upstreamLatest + "/evolution"))).toBeNull();
 	});
 
+
+	it("keeps the previous RC preview at its own fixed route", () => {
+		const version = "v0.3.0-rc.1";
+		expect(parseRoute("/" + version + "/evolution", "", host))
+			.toEqual({ name: "whitepaper", version, slug: "evolution" });
+		expect(canonicalRedirect(new Request("https://" + host + "/" + version + "/evolution"))).toBeNull();
+	});
+
 	it("opens the latest preview by default without promoting it to published", () => {
 		expect(upstreamLatest).not.toBe(WHITEPAPER_LATEST_PUBLISHED);
 		expect(WHITEPAPER_DEFAULT_VERSION).toBe(upstreamLatest);
