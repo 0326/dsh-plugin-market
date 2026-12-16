@@ -1,3 +1,4 @@
+import { scanBaseline, differsFromRegistry, type ScanBaseline } from "../shared/scan-compatibility";
 import { getBaseline, getPlugin, getPublisher, listPlugins, type PluginDetail, type PluginListItem, type PublisherInfo } from "./db/repository";
 import { getRegistryStats } from "./db/registry";
 import { SCANNER_VERSION } from "./domain/scan";
@@ -316,15 +317,20 @@ function signalExplanation(label: string, value: string | null | undefined): str
 	if (!value) return "";
 	const explanations: Record<string, string> = {
 		"Format verification": value === "FORMAT_VERIFIED" ? "The repository matches the structure rules understood by the current scanner." : `The current scanner classified this repository as ${value}.`,
-		Compatibility: value === "COMPATIBLE" ? "Declared dependencies align with the current compatibility baseline." : `The current compatibility result is ${value}.`,
 		Security: value === "PASSED" ? "No high-risk static security finding was reported; this is not an absolute safety guarantee." : `The current static security result is ${value}.`,
 		Maintenance: value === "ACTIVE" ? "The repository has recent public maintenance signals." : `The current maintenance result is ${value}.`,
 	};
 	return explanations[label] ?? `${label}: ${value}.`;
 }
 
-export function buildPluginSeoBody(detail: PluginDetail, readme: PluginReadmeContent | null, related: PluginListItem[] = []): string {
+export function buildPluginSeoBody(detail: PluginDetail, readme: PluginReadmeContent | null, related: PluginListItem[] = [], registryBaseline?: ScanBaseline | null): string {
 	const metadata = parseMetadata(detail.metadataJson);
+	const evaluated = scanBaseline(metadata, detail.scannerVersion);
+	const compatibility = evaluated
+		? `Latest scan compatibility: ${detail.compatibilityStatus} against DSH ${evaluated.dshVersion} / Cordis ${evaluated.cordisVersion}.` +
+			(differsFromRegistry(evaluated, registryBaseline) && registryBaseline
+				? ` That scan did not check the current registry baseline (DSH ${registryBaseline.dshVersion} / Cordis ${registryBaseline.cordisVersion}).` : "")
+		: `Latest scan compatibility: ${detail.compatibilityStatus}. The evaluated versions were not recorded; do not infer compatibility with current versions.`;
 	const description = cleanDescription(detail.description, `DeepSeek Harness plugin ${detail.fullName}.`);
 	const publisherPath = `/publisher/${encodeURIComponent(detail.owner)}`;
 	const fields: Array<[string, string | null | undefined]> = [
@@ -353,7 +359,7 @@ export function buildPluginSeoBody(detail: PluginDetail, readme: PluginReadmeCon
 		: "";
 	const explanations = [
 		signalExplanation("Format verification", detail.verificationStatus),
-		signalExplanation("Compatibility", detail.compatibilityStatus),
+		compatibility,
 		signalExplanation("Security", detail.securityStatus),
 		signalExplanation("Maintenance", detail.maintenanceStatus),
 	].map((text) => `<li>${htmlEscape(text)}</li>`).join("\n");
@@ -730,6 +736,7 @@ export async function renderSeoPage(request: Request, env: Env, ctx: ExecutionCo
 	}
 
 	if (spec.pluginDetail && !spec.status) {
+		const baseline = getBaseline(env.DB).catch(() => null);
 		let readme: PluginReadmeContent | null = null;
 		try {
 			readme = await loadPluginReadme({
@@ -756,7 +763,7 @@ export async function renderSeoPage(request: Request, env: Env, ctx: ExecutionCo
 		} catch (err) {
 			console.warn("edge related plugin lookup failed", err instanceof Error ? err.message : String(err));
 		}
-		edgeBody = buildPluginSeoBody(spec.pluginDetail, readme, related);
+		edgeBody = buildPluginSeoBody(spec.pluginDetail, readme, related, await baseline);
 	} else if (!spec.status) {
 		try {
 			if (spec.landingInfo) {
