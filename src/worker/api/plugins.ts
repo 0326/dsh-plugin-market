@@ -102,7 +102,7 @@ api.get("/plugins/:owner/:repo/readme", async (c) => {
 api.get("/plugins/:owner/:repo", async (c) => {
 	const detail = await getPlugin(c.env.DB, c.req.param("owner"), c.req.param("repo"));
 	if (!detail) return c.json({ error: "not_found" }, 404);
-	return c.json(detail);
+	return c.json({ ...detail, registryBaseline: await getBaseline(c.env.DB).catch(() => null) });
 });
 
 api.get("/plugins/:owner/:repo/scans", async (c) => {

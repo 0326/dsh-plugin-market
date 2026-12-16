@@ -1,3 +1,4 @@
+import { scanBaseline, differsFromRegistry } from "../../shared/scan-compatibility";
 import { useEffect, useState } from "react";
 import { Badge } from "../components/Badge";
 import { Icon, type IconName } from "../components/Icon";
@@ -240,6 +241,8 @@ export default function PluginDetail({ owner, repo }: { owner: string; repo: str
 	const activeReadmeResult = readmeResult?.key === readmeKey ? readmeResult : null;
 	const readmeState = activeReadmeResult?.state ?? "loading";
 	const readme = activeReadmeResult?.readme ?? null;
+	const evaluated = scanBaseline(metadata, detail.scannerVersion);
+	const registryBaseline = detail.registryBaseline;
 	const tabs: { key: Tab; label: string; icon: IconName }[] = [
 		...(readmeState === "missing" ? [] : [{ key: "readme" as const, label: "README", icon: "github" as const }]),
 		{ key: "overview", label: t("detail.overview"), icon: "layout" },
@@ -264,13 +267,18 @@ export default function PluginDetail({ owner, repo }: { owner: string; repo: str
 						<Badge value={detail.securityStatus} />
 						<Badge value={detail.maintenanceStatus} />
 					</div>
-					{metadata?.compatibilityBaseline && (
+					{evaluated ? (
 						<p className="mt-3 text-sm opacity-70">
 							{t("detail.baselineTitle")}:{" "}
-							<span className="font-mono font-semibold">DSH {metadata.compatibilityBaseline.dshVersion}</span>
+							<span className="font-mono font-semibold">DSH {evaluated.dshVersion}</span>
 							{" · "}
-							<span className="font-mono font-semibold">Cordis {metadata.compatibilityBaseline.cordisVersion}</span>
+							<span className="font-mono font-semibold">Cordis {evaluated.cordisVersion}</span>
 						</p>
+					) : (
+						<p className="mt-3 text-sm opacity-70">{t("detail.baselineUnknown")}</p>
+					)}
+					{evaluated && registryBaseline && differsFromRegistry(evaluated, registryBaseline) && (
+						<p className="mt-1 text-sm opacity-70">{t("detail.baselineNotChecked", { dsh: registryBaseline.dshVersion, cordis: registryBaseline.cordisVersion })}</p>
 					)}
 				</div>
 				<InstallCard plugin={detail} />

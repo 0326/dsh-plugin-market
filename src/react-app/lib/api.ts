@@ -1,5 +1,7 @@
 /** Typed client for the dsh-plugin market API. */
 
+import type { ScanBaseline } from "../../shared/scan-compatibility";
+
 export interface PluginListItem {
 	owner: string;
 	repo: string;
@@ -36,6 +38,7 @@ export interface PluginDetail extends PluginListItem {
 	featured: number;
 	metadataJson: string | null;
 	scannerVersion: string | null;
+	registryBaseline?: ScanBaseline | null;
 	scannedAt: string | null;
 	findings: Finding[];
 }

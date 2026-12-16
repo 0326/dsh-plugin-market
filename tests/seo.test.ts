@@ -151,6 +151,32 @@ describe("buildPluginSeoBody", () => {
 		expect(html).toContain("dsh plugin --profile web add github:acme/dsh-demo#abc123");
 	});
 
+	it("preserves an old verdict and marks the current registry baseline as unevaluated", () => {
+		const html = buildPluginSeoBody({
+			...pluginDetail(),
+			scannerVersion: "0.4.1+dsh.0.2.2-rc.5.cordis.4.1.0",
+		}, null, [], { dshVersion: "0.3.0-rc.2", cordisVersion: "4.2.0" });
+		expect(html).toContain("COMPATIBLE against DSH 0.2.2-rc.5 / Cordis 4.1.0.");
+		expect(html).toContain("did not check the current registry baseline (DSH 0.3.0-rc.2 / Cordis 4.2.0).");
+		expect(html).toContain("github:acme/dsh-demo#abc123");
+	});
+
+	it("uses recorded scan metadata and does not flag matching baselines", () => {
+		const baseline = { dshVersion: "0.3.0-rc.2", cordisVersion: "4.2.0" };
+		const html = buildPluginSeoBody({
+			...pluginDetail(),
+			metadataJson: JSON.stringify({ compatibilityBaseline: baseline }),
+		}, null, [], baseline);
+		expect(html).toContain("COMPATIBLE against DSH 0.3.0-rc.2 / Cordis 4.2.0.");
+		expect(html).not.toContain("did not check the current registry baseline");
+	});
+
+	it("does not infer current compatibility for older scans with no recorded versions", () => {
+		const html = buildPluginSeoBody({ ...pluginDetail(), scannerVersion: "0.4.1", metadataJson: "{}" }, null);
+		expect(html).toContain("The evaluated versions were not recorded");
+		expect(html).not.toContain("align with the current compatibility baseline");
+	});
+
 	it("renders related plugin links for evidence-led discovery", () => {
 		const html = buildPluginSeoBody(pluginDetail(), null, [plugin({ repo: "dsh-related", fullName: "acme/dsh-related" })]);
 		expect(html).toContain("Related DSH plugins");
