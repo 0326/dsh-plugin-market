@@ -24,8 +24,7 @@ describe("whitepaper preview visibility", () => {
 	});
 
 
-	it("keeps the previous RC preview at its own fixed route", () => {
-		const version = "v0.3.0-rc.1";
+	it.each(["v0.3.0-rc.1", "v0.3.0-rc.2"])("keeps %s at its own fixed route", (version) => {
 		expect(parseRoute("/" + version + "/evolution", "", host))
 			.toEqual({ name: "whitepaper", version, slug: "evolution" });
 		expect(canonicalRedirect(new Request("https://" + host + "/" + version + "/evolution"))).toBeNull();
@@ -35,6 +34,8 @@ describe("whitepaper preview visibility", () => {
 		expect(upstreamLatest).not.toBe(WHITEPAPER_LATEST_PUBLISHED);
 		expect(WHITEPAPER_DEFAULT_VERSION).toBe(upstreamLatest);
 		expect(canonicalRedirect(new Request("https://" + host + "/"))?.headers.get("location"))
+			.toBe("https://" + host + "/" + upstreamLatest + "/overview");
+		expect(canonicalRedirect(new Request("https://" + host + "/latest"))?.headers.get("location"))
 			.toBe("https://" + host + "/" + upstreamLatest + "/overview");
 		expect(canonicalRedirect(new Request("https://" + host + "/latest/overview"))?.headers.get("location"))
 			.toBe("https://" + host + "/" + upstreamLatest + "/overview");
