@@ -80,7 +80,7 @@ Bundle 是可安装的配置层，不是运行时 Service。每个 Bundle 通过
 
 ## 静态与可重载边界
 
-rc.2 中 Web Profile 支持开发态的实时重载能力；Headless、SDK、SDK Minimal 与 ACP 的启动组合按静态方式建立。生产插件不能把 Web 开发重载当作通用运行时热插拔协议，运行时动态包由 Extensions 子系统负责。
+在本版中，Web Profile 支持开发态的实时重载能力；Headless、SDK、SDK Minimal 与 ACP 的启动组合按静态方式建立。生产插件不能把 Web 开发重载当作通用运行时热插拔协议，运行时动态包由 Extensions 子系统负责。
 
 ## 开发者落点
 

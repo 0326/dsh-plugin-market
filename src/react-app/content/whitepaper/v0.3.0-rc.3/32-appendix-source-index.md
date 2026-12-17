@@ -20,7 +20,7 @@ sources:
 > **Preview 状态**：本页包含继承稿；本轮只复核 RC.3 影响面；继承正文和图示未逐段重审。升级先读[版本演进](/whitepaper/v0.3.0-rc.3/evolution)。
 
 
-从问题进入官方资料。所有路径均相对于本页固定的 `dsh-v0.2.2-rc.5` commit；右侧链接会自动展开为对应 GitHub 地址。
+从问题进入官方资料。所有路径均相对于本页锁定的 `dsh-v0.3.0-rc.3` 提交；右侧链接会自动展开为对应 GitHub 地址。
 
 | 问题 | 首选官方入口 |
 | --- | --- |
@@ -36,9 +36,9 @@ sources:
 | Sandbox、Approval 与权限预设 | `packages/sandbox/README.zh.md`、`docs/subsystems/approval.zh.md`、`docs/subsystems/permission-presets.zh.md` |
 | 测试、基准与证据 | `docs/testing.zh.md`、`docs/testing.zh.md` |
 
-| 搜索 / 抓取、凭据与选路 | [Web 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/docs/subsystems/web.zh.md)、[选路实现](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/web/web/src/index.ts) |
-| 插件升级与恢复 | [插件管理实现](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/boot/plugin-manager/src/index.ts) |
-| Tool Result 实时检查 | [Trajectories 订阅](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-trajectory/src/client/watch-tool-result.ts) |
+| 搜索 / 抓取、凭据与选路 | [Web 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/181d6850adc0aee018af2e4d66def7f42f23e3be/docs/subsystems/web.zh.md)、[选路实现](https://github.com/deepseek-ai/deepseek-harness/blob/181d6850adc0aee018af2e4d66def7f42f23e3be/packages/web/web/src/index.ts) |
+| 插件升级与恢复 | [插件管理实现](https://github.com/deepseek-ai/deepseek-harness/blob/181d6850adc0aee018af2e4d66def7f42f23e3be/packages/boot/plugin-manager/src/index.ts) |
+| Tool Result 实时检查 | [Trajectories 订阅](https://github.com/deepseek-ai/deepseek-harness/blob/181d6850adc0aee018af2e4d66def7f42f23e3be/packages/client/ui-trajectory/src/client/watch-tool-result.ts) |
 
 ## 追踪原则
 
