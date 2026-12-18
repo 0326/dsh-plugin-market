@@ -24,7 +24,7 @@ describe("whitepaper preview visibility", () => {
 	});
 
 
-	it.each(["v0.3.0-rc.1", "v0.3.0-rc.2"])("keeps %s at its own fixed route", (version) => {
+	it.each(["v0.3.0-rc.1", "v0.3.0-rc.2", "v0.3.0-rc.3"])("keeps %s at its own fixed route", (version) => {
 		expect(parseRoute("/" + version + "/evolution", "", host))
 			.toEqual({ name: "whitepaper", version, slug: "evolution" });
 		expect(canonicalRedirect(new Request("https://" + host + "/" + version + "/evolution"))).toBeNull();
