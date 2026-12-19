@@ -400,7 +400,7 @@ function pluginHref(item: PluginListItem): string {
 
 function pluginLink(item: PluginListItem): string {
 	const description = cleanDescription(item.description, "DeepSeek Harness plugin.");
-	const status = [item.verificationStatus, item.compatibilityStatus, item.maintenanceStatus].filter(Boolean).join(" · ");
+	const status = [item.verificationStatus, item.compatibilityStatus && `Saved scan: ${item.compatibilityStatus}`, item.maintenanceStatus].filter(Boolean).join(" · ");
 	return `<li><a href="${htmlEscape(pluginHref(item))}"><strong>${htmlEscape(item.fullName)}</strong></a><p>${htmlEscape(description)}</p><small>${htmlEscape(status)}</small></li>`;
 }
 

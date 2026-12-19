@@ -54,7 +54,7 @@ export function PluginCard({
 						<>
 							{featured && <Badge value="FEATURED" />}
 							<Badge value={p.verificationStatus} />
-							<Badge value={p.compatibilityStatus} />
+							<Badge value={p.compatibilityStatus} label={t("explore.savedCompatibility", { status: t("badge." + p.compatibilityStatus, undefined, p.compatibilityStatus) })} />
 							<Badge value={p.riskLevel} label={securityRiskLabel} />
 						</>
 					)}

@@ -218,7 +218,7 @@ export default function Explore({ query = "" }: { query?: string }) {
 					<select aria-label={t("explore.anyCompatibility")} className="select select-sm" value={compatibility} onChange={(e) => changeFilter(setCompatibility, e.target.value)}>
 						<option value="">{t("explore.anyCompatibility")}</option>
 						{COMPATIBILITY.map((c) => (
-							<option key={c} value={c}>{t("badge." + c)}</option>
+							<option key={c} value={c}>{t("explore.savedCompatibility", { status: t("badge." + c) })}</option>
 						))}
 					</select>
 					<select aria-label={t("explore.anyRisk")} className="select select-sm" value={risk} onChange={(e) => changeFilter(setRisk, e.target.value)}>
