@@ -83,6 +83,7 @@ describe("edge SEO bodies", () => {
 		expect(html).toContain("<h1>Explore DSH Plugins</h1>");
 		expect(html).toContain('href="/plugin/acme/dsh-demo"');
 		expect(html).toContain("A demo DSH plugin");
+		expect(html).toContain("FORMAT_VERIFIED · Saved scan: COMPATIBLE · ACTIVE");
 	});
 });
 
