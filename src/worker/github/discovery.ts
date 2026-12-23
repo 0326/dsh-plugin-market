@@ -41,6 +41,8 @@ export interface DiscoveryRun {
 	enqueued: number;
 	shardsProcessed: number;
 	pendingShards: number;
+	nameConflicts: number;
+	nameConflictExamples: string[];
 }
 
 function sleep(ms: number): Promise<void> {
@@ -107,7 +109,7 @@ export async function runDiscovery(
 ): Promise<DiscoveryRun> {
 	const leaseOwner = crypto.randomUUID();
 	if (!(await acquireDiscoveryLease(db, leaseOwner))) {
-		return { githubTotal: 0, reposSeen: 0, enqueued: 0, shardsProcessed: 0, pendingShards: (await listPendingDiscoveryShards(db, SOURCE, TOPIC_QUERY)).length };
+		return { githubTotal: 0, reposSeen: 0, enqueued: 0, shardsProcessed: 0, pendingShards: (await listPendingDiscoveryShards(db, SOURCE, TOPIC_QUERY)).length, nameConflicts: 0, nameConflictExamples: [] };
 	}
 	try {
 	// Persist the unfiltered GitHub topic count once per discovery run. Homepage
@@ -127,6 +129,8 @@ export async function runDiscovery(
 	let reposSeen = 0;
 	let enqueued = 0;
 	let shardsProcessed = 0;
+	let nameConflicts = 0;
+	const nameConflictExamples: string[] = [];
 	const jobs: ScanJob[] = [];
 
 	const flushJobs = async () => {
@@ -146,10 +150,23 @@ export async function runDiscovery(
 			const items = res.items ?? [];
 			for (const repo of items) {
 				reposSeen++;
-				const { id, changed } = await upsertRepository(db, repo);
-				if (changed) {
-					jobs.push({ repositoryId: id, owner: repo.owner.login, repo: repo.name, reason: "DISCOVERY" });
-					enqueued++;
+				try {
+					const { id, changed } = await upsertRepository(db, repo);
+					if (changed) {
+						jobs.push({ repositoryId: id, owner: repo.owner.login, repo: repo.name, reason: "DISCOVERY" });
+						enqueued++;
+					}
+				} catch (err) {
+					// GitHub repository IDs are stable; names can be reused after a rename or deletion.
+					// Do not relink old scan history to a different identity, or block the whole shard.
+					const message = err instanceof Error ? err.message : String(err);
+					if (!message.includes("UNIQUE constraint failed: repositories.full_name")) throw err;
+					const owner = await db.prepare("SELECT github_id FROM repositories WHERE full_name = ?")
+						.bind(repo.full_name).first<{ github_id: number }>();
+					if (!owner || owner.github_id === repo.id) throw err;
+					nameConflicts++;
+					if (nameConflictExamples.length < 10) nameConflictExamples.push(repo.full_name);
+					console.warn("discovery repository name conflict", repo.full_name, owner.github_id, repo.id);
 				}
 			}
 			await flushJobs();
@@ -172,7 +189,7 @@ export async function runDiscovery(
 	await flushJobs();
 
 	const remaining = (await listPendingDiscoveryShards(db, SOURCE, TOPIC_QUERY)).length;
-	return { githubTotal: totalProbe.total_count, reposSeen, enqueued, shardsProcessed, pendingShards: remaining };
+	return { githubTotal: totalProbe.total_count, reposSeen, enqueued, shardsProcessed, pendingShards: remaining, nameConflicts, nameConflictExamples };
 	} finally {
 		await releaseDiscoveryLease(db, leaseOwner);
 	}

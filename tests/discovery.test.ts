@@ -22,7 +22,7 @@ vi.mock("../src/worker/db/registry", () => ({
 }));
 
 import { collectShards, ensurePreviewImage, GITHUB_REPOSITORY_EPOCH, runDiscovery } from "../src/worker/github/discovery";
-import { listPendingDiscoveryShards, updateDiscoveryShard, updateRepositoryPreviewImage } from "../src/worker/db/repository";
+import { listPendingDiscoveryShards, updateDiscoveryShard, updateRepositoryPreviewImage, upsertRepository } from "../src/worker/db/repository";
 import { upsertDiscoverySummary } from "../src/worker/db/registry";
 
 function makeRepo(i: number, secondOfDay: number) {
@@ -108,6 +108,34 @@ describe("runDiscovery", () => {
 		expect(bodies[0].body.repositoryId).toBe(0);
 		expect(vi.mocked(updateDiscoveryShard)).toHaveBeenCalledWith({}, 1, 1, "done");
 	});
+	it("skips a verified different-ID name conflict and still queues other repositories", async () => {
+		const repos = [makeRepo(1, 1), makeRepo(2, 2), makeRepo(3, 3)];
+		vi.mocked(listPendingDiscoveryShards).mockResolvedValue([{ id: 1, windowStart: "2025-01-01T00:00:00.000Z", windowEnd: "2026-08-17T00:00:00.000Z", page: 1 }]);
+		vi.mocked(upsertRepository).mockResolvedValueOnce({ id: 1, changed: true })
+			.mockRejectedValueOnce(new Error("D1_ERROR: UNIQUE constraint failed: repositories.full_name: SQLITE_CONSTRAINT"))
+			.mockResolvedValueOnce({ id: 3, changed: true });
+		const first = vi.fn(async () => ({ github_id: 999 }));
+		const bind = vi.fn(() => ({ first }));
+		const db = { prepare: vi.fn(() => ({ bind })) };
+		const client = { searchRepos: vi.fn(async () => ({ total_count: repos.length, items: repos, incomplete_results: false })) };
+		const sendBatch = vi.fn(async () => {});
+		const result = await runDiscovery(client as never, db as never, { sendBatch } as never);
+		expect(bind).toHaveBeenCalledWith(repos[1].full_name);
+		expect(result).toMatchObject({ reposSeen: 3, enqueued: 2, nameConflicts: 1, nameConflictExamples: [repos[1].full_name] });
+		expect(sendBatch).toHaveBeenCalledWith([{ body: expect.objectContaining({ repositoryId: 1 }) }, { body: expect.objectContaining({ repositoryId: 3 }) }]);
+		expect(updateDiscoveryShard).toHaveBeenCalledWith(db, 1, 1, "done");
+	});
+
+	it.each(["D1_ERROR: database unavailable", "D1_ERROR: UNIQUE constraint failed: repositories.full_name"])("does not suppress unverified failures: %s", async (message) => {
+		const repo = makeRepo(1, 1);
+		vi.mocked(listPendingDiscoveryShards).mockResolvedValue([{ id: 1, windowStart: "2025-01-01T00:00:00.000Z", windowEnd: "2026-08-17T00:00:00.000Z", page: 1 }]);
+		vi.mocked(upsertRepository).mockRejectedValueOnce(new Error(message));
+		const db = { prepare: vi.fn(() => ({ bind: () => ({ first: async () => ({ github_id: repo.id }) }) })) };
+		const client = { searchRepos: vi.fn(async () => ({ total_count: 1, items: [repo], incomplete_results: false })) };
+		await expect(runDiscovery(client as never, db as never, { sendBatch: vi.fn() } as never)).rejects.toThrow(message);
+		expect(updateDiscoveryShard).not.toHaveBeenCalled();
+	});
+
 });
 
 describe("ensurePreviewImage", () => {
