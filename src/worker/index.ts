@@ -228,6 +228,11 @@ function whitepaperRobots(): Response {
 	});
 }
 
+/** Serve the prebuilt SPA shell for client-routed pages that have no static asset of their own. */
+function spaShell(request: Request, env: Env): Promise<Response> {
+	return env.ASSETS.fetch(new Request(new URL("/index.html", request.url).toString(), request));
+}
+
 async function fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 	const redirect = canonicalRedirect(request);
 	if (redirect) return redirect;
@@ -246,13 +251,18 @@ async function fetch(request: Request, env: Env, ctx: ExecutionContext): Promise
 			}
 			return renderIndexableSitemap(env.DB);
 		}
-		if (whitepaperHost) return env.ASSETS.fetch(request);
-		if (url.pathname === "/compare" || url.pathname === "/changes") return env.ASSETS.fetch(request);
+		if (whitepaperHost) {
+			if (url.pathname.startsWith("/whitepaper/diagrams/")) return env.ASSETS.fetch(request);
+			return spaShell(request, env);
+		}
+		if (url.pathname === "/compare" || url.pathname === "/changes") return spaShell(request, env);
 		if (isSeoPagePath(url.pathname)) {
 			const response = await renderSeoPage(request, env, ctx);
 			return applyPluginIndexability(response, url.pathname, env.DB);
 		}
-		return app.fetch(request, env, ctx);
+		if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return app.fetch(request, env, ctx);
+		// Unknown paths and unsupported sub-routes return the real noindex 404 document.
+		return renderSeoPage(request, env, ctx);
 	};
 
 	return ttl === null ? load() : cachedPublicGet(request, ctx, url.pathname, ttl, load);

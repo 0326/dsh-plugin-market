@@ -794,7 +794,7 @@ export async function renderSeoPage(request: Request, env: Env, ctx: ExecutionCo
 		}
 	}
 
-	const assetResponse = await env.ASSETS.fetch(request);
+	const assetResponse = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url).toString(), request));
 	const contentType = assetResponse.headers.get("content-type") ?? "";
 	if (!contentType.includes("text/html")) return assetResponse;
 
