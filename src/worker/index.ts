@@ -228,9 +228,12 @@ function whitepaperRobots(): Response {
 	});
 }
 
-/** Serve the prebuilt SPA shell for client-routed pages that have no static asset of their own. */
+/**
+ * Serve the prebuilt SPA shell for client-routed pages that have no static asset of their own.
+ * Fetch `/` rather than `/index.html`: Cloudflare's asset layer redirects `/index.html` to `/`.
+ */
 function spaShell(request: Request, env: Env): Promise<Response> {
-	return env.ASSETS.fetch(new Request(new URL("/index.html", request.url).toString(), request));
+	return env.ASSETS.fetch(new Request(new URL("/", request.url).toString(), request));
 }
 
 async function fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
