@@ -5,7 +5,7 @@ interface WranglerConfig {
 	triggers?: { crons?: string[] };
 	queues?: { consumers?: Array<{ max_concurrency?: number; max_retries?: number; dead_letter_queue?: string }> };
 	vars?: Record<string, string>;
-	assets?: { run_worker_first?: string[] };
+	assets?: { run_worker_first?: string[]; not_found_handling?: string };
 }
 
 describe("wrangler cron configuration", () => {
@@ -33,7 +33,18 @@ describe("wrangler cron configuration", () => {
 		const config = JSON.parse(readFileSync("wrangler.json", "utf8")) as WranglerConfig;
 		const routes = config.assets?.run_worker_first ?? [];
 
-		for (const path of ["/", "/whitepaper", "/whitepaper/*", "/latest", "/latest/*", "/robots.txt", "/sitemap.xml"]) {
+		for (const path of ["/", "/whitepaper", "/whitepaper/*", "/latest", "/latest/*", "/robots.txt", "/sitemap.xml", "/v*"]) {
+			expect(routes).toContain(path);
+		}
+	});
+
+	it("serves SPA-only routes through the worker and 404s unknown paths", () => {
+		const config = JSON.parse(readFileSync("wrangler.json", "utf8")) as WranglerConfig;
+		const routes = config.assets?.run_worker_first ?? [];
+
+		// Unknown paths and missing assets must not fall back to index.html with a 200.
+		expect(config.assets?.not_found_handling).toBe("none");
+		for (const path of ["/api/*", "/compare", "/changes", "/plugins", "/plugin/*", "/publisher/*", "/guide", "/guide/*", "/submit", "/about", "/trust"]) {
 			expect(routes).toContain(path);
 		}
 	});

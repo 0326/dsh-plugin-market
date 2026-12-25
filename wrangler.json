@@ -11,7 +11,7 @@
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "none",
     "run_worker_first": [
       "/api/*",
       "/",
@@ -33,6 +33,7 @@
       "/about/*",
       "/trust",
       "/trust/*",
+      "/v*",
       "/robots.txt",
       "/sitemap.xml"
     ]
