@@ -12,6 +12,7 @@ import { processRescanSweepJob, processScanJob, startRescanSweep, TransientScanE
 import { applyPluginIndexability, renderIndexableSitemap } from "./seo-indexability";
 import { isSeoPagePath, renderSeoPage } from "./seo";
 import { isWhitepaperHost, WHITEPAPER_ORIGIN } from "../shared/site-routing";
+import { handleWhitepaperRequest } from "./whitepaper-seo";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -254,10 +255,7 @@ async function fetch(request: Request, env: Env, ctx: ExecutionContext): Promise
 			}
 			return renderIndexableSitemap(env.DB);
 		}
-		if (whitepaperHost) {
-			if (url.pathname.startsWith("/whitepaper/diagrams/")) return env.ASSETS.fetch(request);
-			return spaShell(request, env);
-		}
+		if (whitepaperHost) return handleWhitepaperRequest(request, env);
 		if (url.pathname === "/compare" || url.pathname === "/changes") return spaShell(request, env);
 		if (isSeoPagePath(url.pathname)) {
 			const response = await renderSeoPage(request, env, ctx);
