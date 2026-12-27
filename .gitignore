@@ -191,6 +191,11 @@ dist
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,node,git
 
+### Offload runner checkpoints ###
+.offload-state.json
+.offload-state.json.*
+.offload/
+
 ### Wrangler ###
 .wrangler/
 .env*

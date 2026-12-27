@@ -25,4 +25,10 @@ export default tseslint.config(
 			],
 		},
 	},
+	{
+		files: ["scripts/**/*.ts", "tests/**/*.ts"],
+		languageOptions: {
+			globals: globals.node,
+		},
+	},
 );

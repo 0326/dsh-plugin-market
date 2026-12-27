@@ -6,6 +6,7 @@ import { GithubClient } from "../github/client";
 import { runDiscovery } from "../github/discovery";
 import { syncBaseline } from "../npm/baseline";
 import { processScanJob, startRescanSweep, TransientScanError } from "../queue/scan";
+import { ingest } from "./ingest";
 
 export const internal = new Hono<{ Bindings: Env }>();
 
@@ -24,6 +25,8 @@ internal.use("*", async (c, next) => {
 	if (!(await secretsMatch(secret, c.env.INTERNAL_API_SECRET))) return c.json({ error: "unauthorized" }, 401);
 	await next();
 });
+
+internal.route("/ingest", ingest);
 
 internal.post("/discovery/run", async (c) => {
 	const client = new GithubClient(c.env.GITHUB_TOKEN);

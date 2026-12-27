@@ -303,6 +303,7 @@ npm run build        # tsc -b && vite build && scrub secrets from build output
 npm run check        # type check + build + wrangler deploy --dry-run
 npm run lint         # eslint
 npm test             # vitest (scanner pure-function unit tests)
+npm run offload      # batched discovery/scan offload runner for an external Linux box
 npm run cf-typegen   # regenerate worker-configuration.d.ts after changing bindings
 npm run deploy       # deploy to Cloudflare Workers
 ```
@@ -324,6 +325,8 @@ Worker runtime secrets (set once, never commit):
 wrangler secret put GITHUB_TOKEN        # GitHub PAT used by the worker to call the GitHub API
 wrangler secret put INTERNAL_API_SECRET # guards the /api/internal/* endpoints
 ```
+
+Bulk GitHub discovery and scanning can be moved to an external Linux box and applied in small batches so production Workers / D1 stay within budget. See [docs/OFFLOAD_RUNNER.md](docs/OFFLOAD_RUNNER.md).
 
 ## Contributing
 
