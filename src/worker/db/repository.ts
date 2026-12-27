@@ -94,7 +94,7 @@ function ftsQuery(raw: string): string | null {
 	return terms.length > 0 ? terms.map((term) => `"${term}"`).join(" AND ") : null;
 }
 
-export async function upsertRepository(db: D1Database, repo: GithubRepo): Promise<{ id: number; changed: boolean }> {
+export async function upsertRepository(db: D1Database, repo: GithubRepo): Promise<{ id: number; changed: boolean; inserted: boolean }> {
 	const now = new Date().toISOString();
 	const existing = await db
 		.prepare(
@@ -134,7 +134,7 @@ export async function upsertRepository(db: D1Database, repo: GithubRepo): Promis
 			existing.name !== repo.name ||
 			existing.fullName !== repo.full_name ||
 			existing.htmlUrl !== repo.html_url;
-		if (!metadataChanged && !changed) return { id: existing.id, changed: false };
+		if (!metadataChanged && !changed) return { id: existing.id, changed: false, inserted: false };
 		await db
 			.prepare(
 					`UPDATE repositories SET
@@ -161,7 +161,7 @@ export async function upsertRepository(db: D1Database, repo: GithubRepo): Promis
 					existing.id,
 			)
 			.run();
-		return { id: existing.id, changed };
+		return { id: existing.id, changed, inserted: false };
 	}
 
 	const res = await db
@@ -193,7 +193,7 @@ export async function upsertRepository(db: D1Database, repo: GithubRepo): Promis
 			now,
 		)
 		.run();
-	return { id: res.meta.last_row_id, changed: true };
+	return { id: res.meta.last_row_id, changed: true, inserted: true };
 }
 
 export async function getRepositoryByFullName(db: D1Database, fullName: string): Promise<RepositoryRow | null> {
@@ -205,6 +205,113 @@ export async function getRepositoryByFullName(db: D1Database, fullName: string):
 
 export async function getRepositoryById(db: D1Database, id: number): Promise<RepositoryRow | null> {
 	return db.prepare("SELECT * FROM repositories WHERE id = ?").bind(id).first<RepositoryRow>();
+}
+
+export async function getRepositoryByGithubId(db: D1Database, githubId: number): Promise<RepositoryRow | null> {
+	return db.prepare("SELECT * FROM repositories WHERE github_id = ?").bind(githubId).first<RepositoryRow>();
+}
+
+export interface RepositoryScanState {
+	defaultBranchSha: string | null;
+	githubPushedAt: string | null;
+	latestCommitSha: string | null;
+	latestScannerVersion: string | null;
+	latestScanStatus: string | null;
+	latestScanCompletedAt: string | null;
+}
+
+export async function getRepositoryScanState(db: D1Database, repositoryId: number): Promise<RepositoryScanState | null> {
+	return db
+		.prepare(
+			`SELECT r.default_branch_sha AS defaultBranchSha, r.github_pushed_at AS githubPushedAt,
+				s.commit_sha AS latestCommitSha, s.scanner_version AS latestScannerVersion,
+				s.status AS latestScanStatus, s.completed_at AS latestScanCompletedAt
+			FROM repositories r
+			LEFT JOIN plugins p ON p.repository_id = r.id
+			LEFT JOIN scans s ON s.id = p.latest_scan_id
+			WHERE r.id = ?`,
+		)
+		.bind(repositoryId)
+		.first<RepositoryScanState>();
+}
+
+export interface CompletedScanRow {
+	id: number;
+	commitSha: string;
+	scannerVersion: string;
+	status: string;
+	completedAt: string | null;
+}
+
+export async function getCompletedScan(
+	db: D1Database,
+	repositoryId: number,
+	commitSha: string,
+	scannerVersion: string,
+): Promise<CompletedScanRow | null> {
+	return db
+		.prepare(
+			`SELECT id, commit_sha AS commitSha, scanner_version AS scannerVersion, status, completed_at AS completedAt
+			FROM scans WHERE repository_id = ? AND commit_sha = ? AND scanner_version = ? AND status = 'completed'`,
+		)
+		.bind(repositoryId, commitSha, scannerVersion)
+		.first<CompletedScanRow>();
+}
+
+export async function getLatestCompletedScan(db: D1Database, repositoryId: number): Promise<CompletedScanRow | null> {
+	return db
+		.prepare(
+			`SELECT id, commit_sha AS commitSha, scanner_version AS scannerVersion, status, completed_at AS completedAt
+			FROM scans WHERE repository_id = ? AND status = 'completed'
+			ORDER BY completed_at DESC, id DESC LIMIT 1`,
+		)
+		.bind(repositoryId)
+		.first<CompletedScanRow>();
+}
+
+export interface PendingScanRepository {
+	id: number;
+	owner: string;
+	name: string;
+	fullName: string;
+	defaultBranch: string | null;
+	defaultBranchSha: string | null;
+	stars: number;
+	forks: number;
+	archived: number;
+	githubPushedAt: string | null;
+	previewImageUrl: string | null;
+}
+
+/** Bounded list of repositories the external offload runner still needs to scan. */
+export async function listRepositoriesNeedingScan(
+	db: D1Database,
+	scannerRevision: string,
+	limit: number,
+): Promise<PendingScanRepository[]> {
+	const bounded = Math.min(50, Math.max(1, Math.floor(limit)));
+	const res = await db
+		.prepare(
+			`SELECT r.id AS id, r.owner AS owner, r.name AS name, r.full_name AS fullName,
+				r.default_branch AS defaultBranch, r.default_branch_sha AS defaultBranchSha,
+				r.stars AS stars, r.forks AS forks, r.archived AS archived,
+				r.github_pushed_at AS githubPushedAt, r.preview_image_url AS previewImageUrl
+			FROM repositories r
+			LEFT JOIN plugins p ON p.repository_id = r.id
+			LEFT JOIN scans s ON s.id = p.latest_scan_id
+			WHERE p.id IS NULL
+				OR s.id IS NULL
+				OR s.status != 'completed'
+				OR s.scanner_version IS NULL
+				OR s.scanner_version != ?
+				OR r.default_branch_sha IS NULL
+				OR (s.completed_at IS NOT NULL AND r.github_pushed_at IS NOT NULL AND r.github_pushed_at > s.completed_at)
+			ORDER BY r.id ASC
+			LIMIT ?`,
+		)
+		.bind(scannerRevision, bounded)
+		.all<PendingScanRepository>();
+	return res.results ?? [];
 }
 
 export async function updateRepositorySha(db: D1Database, id: number, sha: string): Promise<void> {

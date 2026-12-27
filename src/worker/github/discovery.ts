@@ -13,7 +13,7 @@ import { upsertDiscoverySummary } from "../db/registry";
 import { extractReadmeImage } from "../scanner/readme-image";
 import { GithubError, type GithubClient, type GithubSearchReposResult } from "./client";
 
-const TOPIC_QUERY = "topic:dsh-plugin";
+export const TOPIC_QUERY = "topic:dsh-plugin";
 const SOURCE = "github";
 const PER_PAGE = 100;
 const MAX_PAGES = 10; // GitHub Search API returns at most 1000 results per query.

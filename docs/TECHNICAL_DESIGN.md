@@ -847,6 +847,10 @@ POST /api/submit
 ```text
 POST /api/internal/discovery/run
 POST /api/internal/scan/:owner/:repo
+GET  /api/internal/ingest/revision
+GET  /api/internal/ingest/pending
+POST /api/internal/ingest/discovery
+POST /api/internal/ingest/scan
 ```
 
 内部接口必须使用独立 secret / Access 策略，不对公网匿名开放。

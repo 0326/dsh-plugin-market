@@ -303,6 +303,7 @@ npm run build        # tsc -b && vite build && 清理构建产物中的 secret
 npm run check        # 类型检查 + 构建 + wrangler deploy --dry-run
 npm run lint         # eslint
 npm test             # vitest（scanner 纯函数单测）
+npm run offload      # 外部 Linux 机器上的分批发现/扫描卸载脚本
 npm run cf-typegen   # 修改绑定后重新生成 worker-configuration.d.ts
 npm run deploy       # 部署到 Cloudflare Workers
 ```
@@ -324,6 +325,8 @@ Worker 运行时 secret（一次性配置，禁止提交）：
 wrangler secret put GITHUB_TOKEN        # worker 调用 GitHub API 所用的 GitHub PAT
 wrangler secret put INTERNAL_API_SECRET # 守卫 /api/internal/* 接口
 ```
+
+大批量 GitHub 发现与扫描可以放到外部 Linux 机器上分批执行，避免打满生产 Worker / D1。用法见 [docs/OFFLOAD_RUNNER.md](docs/OFFLOAD_RUNNER.md)。
 
 ## 参与贡献
 

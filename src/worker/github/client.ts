@@ -97,6 +97,8 @@ function decodeBase64(b64: string): string {
 
 export class GithubClient {
 	private readonly base = "https://api.github.com";
+	lastRateLimitRemaining: number | undefined;
+	lastRateLimitReset: number | undefined;
 
 	constructor(private readonly token: string, private readonly requestDelayMs: number = 0) {}
 
@@ -140,6 +142,8 @@ export class GithubClient {
 			clearTimeout(timeout);
 		}
 		const remaining = parseNumber(res.headers.get("X-RateLimit-Remaining"));
+		this.lastRateLimitRemaining = remaining;
+		this.lastRateLimitReset = parseNumber(res.headers.get("X-RateLimit-Reset"));
 		if (res.status === 304) throw new GithubError("not modified", 304, undefined, false);
 		if (res.status >= 400) throw this.githubError(res, remaining);
 
@@ -174,6 +178,8 @@ export class GithubClient {
 			clearTimeout(timeout);
 		}
 		const remaining = parseNumber(res.headers.get("X-RateLimit-Remaining"));
+		this.lastRateLimitRemaining = remaining;
+		this.lastRateLimitReset = parseNumber(res.headers.get("X-RateLimit-Reset"));
 		if (res.status === 401) throw new GithubError("unauthorized", 401, undefined, false);
 		if (res.status >= 400) throw this.githubError(res, remaining);
 
