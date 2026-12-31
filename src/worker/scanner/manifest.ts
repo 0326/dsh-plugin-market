@@ -31,6 +31,9 @@ function normalizeManifest(value: Record<string, unknown>): ParsedPackageJson {
 			: value.repository && typeof value.repository === "object" && !Array.isArray(value.repository)
 				? { url: stringValue((value.repository as Record<string, unknown>).url) }
 				: undefined;
+	const engines = stringRecord(value.engines);
+	// A malformed declaration still takes precedence over the legacy DSH peer.
+	if (engines && Object.hasOwn(value.engines ?? {}, "dsh")) engines.dsh ??= "";
 	const dshValue = value.dsh;
 	const dsh = dshValue && typeof dshValue === "object" && !Array.isArray(dshValue) ? (dshValue as Record<string, unknown>) : undefined;
 	const bundleValue = dsh?.bundle;
@@ -46,7 +49,7 @@ function normalizeManifest(value: Record<string, unknown>): ParsedPackageJson {
 		license: stringValue(value.license),
 		repository,
 		homepage: stringValue(value.homepage),
-		engines: stringRecord(value.engines),
+		engines,
 		scripts: stringRecord(value.scripts),
 		main: stringValue(value.main),
 		exports: value.exports,

@@ -550,6 +550,7 @@ Bundle
 
 从插件侧读取：
 
+- `engines.dsh`（声明时优先于 `@deepseek-ai/dsh` 的 peer 范围）；
 - runtime `peerDependencies`；
 - runtime `dependencies`；
 - `engines.node`；
@@ -557,6 +558,8 @@ Bundle
 - `@deepseek-ai/cordis` 版本；
 - `dsh.client.platform`；
 - manifest / patch 结构。
+
+按 DSH 宿主的规则，匹配 `engines.dsh` 时将预发布版纳入 SemVer 范围。精确命中当前基线记为 `COMPATIBLE`，范围包含基线记为 `LIKELY_COMPATIBLE`，范围排除基线记为 `INCOMPATIBLE`。空值、无效范围或无效基线记为 `UNKNOWN`。保留 Cordis 和直接依赖的独立判断。这里只核对声明，不执行插件或推断实装结果。
 
 其他 `@deepseek-ai/*` 包拥有独立版本线；在 Registry 为其配置独立 baseline 前，只记录依赖信息，不参与 DSH/Cordis 兼容性聚合。`devDependencies` 也不作为运行时兼容或插件识别信号。
 

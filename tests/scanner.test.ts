@@ -123,6 +123,51 @@ describe("bundle", () => {
 });
 
 describe("compatibility", () => {
+	const baseline = { ...DEFAULT_BASELINE, dshVersion: "0.4.0-rc.2" };
+
+	it("checks an engine-only bundle against the scanned DSH baseline and records the source", () => {
+		const range = ">=0.2.0 <0.3.0 || 0.4.0-rc.1 || 0.4.0-rc.2";
+		const snapshot = snapshotFor(dshBundlePackage({ engines: { node: ">=22", dsh: range }, dependencies: {} }));
+		const maintenance = { archived: false, disabled: false, stars: 0, forks: 0 };
+		const result = scanRepository({ snapshot, maintenance, baseline });
+		expect(result.compatibilityStatus).toBe("COMPATIBLE");
+		expect(result.metadata.compatibilityVerdicts).toMatchObject([
+			{ packageName: "@deepseek-ai/dsh", constraint: range, source: "engines.dsh", status: "COMPATIBLE" },
+		]);
+		expect(result.metadata.dshDependencyRanges).toEqual({});
+		expect(result.findings.some((f) => f.code === "NO_DSH_CONSTRAINT")).toBe(false);
+		const next = scanRepository({ snapshot, maintenance, baseline: { ...baseline, dshVersion: "0.4.0-rc.3" } });
+		expect(next.compatibilityStatus).toBe("INCOMPATIBLE");
+	});
+
+	it("includes prereleases when evaluating an engine range and supersedes the legacy DSH peer", () => {
+		const result = analyzeCompatibility({
+			engines: { dsh: ">=0.3.0 <0.4.0" },
+			peerDependencies: { "@deepseek-ai/dsh": "0.2.0" },
+		}, baseline);
+		expect(result.status).toBe("LIKELY_COMPATIBLE");
+		expect(result.verdicts.map((v) => v.source)).toEqual(["engines.dsh"]);
+	});
+
+	it("does not let the engine hide a conflicting Cordis constraint or direct dependency", () => {
+		const result = analyzeCompatibility({
+			engines: { dsh: baseline.dshVersion },
+			peerDependencies: { "@deepseek-ai/cordis": "^2.0.0" },
+			dependencies: { "@deepseek-ai/dsh": "0.2.0" },
+		}, baseline);
+		expect(result.status).toBe("INCOMPATIBLE");
+		expect(result.verdicts.map((v) => v.status)).toEqual(["COMPATIBLE", "INCOMPATIBLE", "INCOMPATIBLE"]);
+	});
+
+	it.each(["", " ", "workspace:*", "latest", "garbage", 123])("keeps a malformed engine %j unknown without falling back to a peer", (dsh) => {
+		const parsed = parsePackageJson(JSON.stringify({ engines: { dsh }, peerDependencies: { "@deepseek-ai/dsh": baseline.dshVersion } }));
+		expect(analyzeCompatibility(parsed.manifest!, baseline).status).toBe("UNKNOWN");
+	});
+
+	it("keeps an invalid DSH baseline unknown", () => {
+		expect(analyzeCompatibility({ engines: { dsh: "*" } }, { ...baseline, dshVersion: "invalid" }).status).toBe("UNKNOWN");
+	});
+
 	it("marks an older prerelease as OUTDATED", () => {
 		const v = classifyConstraint("@deepseek-ai/dsh", "^0.1.0-rc.4", DEFAULT_BASELINE);
 		expect(v.status).toBe("OUTDATED");
