@@ -3,7 +3,7 @@
 export type ScanReason = "DISCOVERY" | "COMMIT_CHANGED" | "MANUAL" | "SCANNER_UPGRADE" | "PRIORITY_RECHECK";
 
 /** Current scanner version; every scan is bound to it. */
-export const SCANNER_VERSION = "0.4.1";
+export const SCANNER_VERSION = "0.4.2";
 
 /**
  * The persisted scan identity includes external compatibility inputs. This

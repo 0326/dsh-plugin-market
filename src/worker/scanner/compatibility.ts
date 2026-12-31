@@ -1,3 +1,5 @@
+import Range from "semver/classes/range.js";
+import valid from "semver/functions/valid.js";
 import type { Finding } from "../domain/finding";
 import type { CompatibilityStatus, ParsedPackageJson } from "../domain/plugin";
 import { compareSemver, isPrerelease, parseSemver, satisfiesRange } from "./semver";
@@ -25,7 +27,7 @@ export const DEFAULT_BASELINE: CompatibilityBaseline = {
 export interface DshConstraint {
 	packageName: string;
 	constraint: string;
-	source: "dependencies" | "peerDependencies";
+	source: "dependencies" | "peerDependencies" | "engines.dsh";
 }
 
 export type ConstraintStatus = "COMPATIBLE" | "LIKELY_COMPATIBLE" | "OUTDATED" | "INCOMPATIBLE" | "UNKNOWN";
@@ -57,6 +59,10 @@ function isDshPackage(name: string): boolean {
 
 export function extractDshConstraints(manifest: ParsedPackageJson): DshConstraint[] {
 	const out: DshConstraint[] = [];
+	const engine = manifest.engines?.dsh;
+	if (engine !== undefined) {
+		out.push({ packageName: "@deepseek-ai/dsh", constraint: engine, source: "engines.dsh" });
+	}
 	const sources: [DshConstraint["source"], Record<string, string> | undefined][] = [
 		["peerDependencies", manifest.peerDependencies],
 		["dependencies", manifest.dependencies],
@@ -64,6 +70,9 @@ export function extractDshConstraints(manifest: ParsedPackageJson): DshConstrain
 	for (const [source, deps] of sources) {
 		if (!deps) continue;
 		for (const [name, constraint] of Object.entries(deps)) {
+			// DSH uses its engine range instead of the legacy DSH peer. Keep
+			// independent Cordis checks and direct dependency evidence.
+			if (engine !== undefined && source === "peerDependencies" && name === "@deepseek-ai/dsh") continue;
 			if (isDshPackage(name)) out.push({ packageName: name, constraint, source });
 		}
 	}
@@ -114,6 +123,29 @@ export function classifyConstraint(packageName: string, constraint: string, base
 	return { packageName, constraint, status: "COMPATIBLE", reason: constraint + " satisfied by " + baseVersion };
 }
 
+/** Match the host's prerelease policy without treating a declaration as a runtime test. */
+function classifyEngine(c: DshConstraint, baseline: CompatibilityBaseline): ConstraintVerdict {
+	const version = valid(baseline.dshVersion);
+	if (!version) return { ...c, status: "UNKNOWN", reason: "invalid DSH baseline " + baseline.dshVersion };
+	if (!c.constraint.trim()) return { ...c, status: "UNKNOWN", reason: "empty or malformed engines.dsh" };
+
+	let range: Range;
+	try {
+		range = new Range(c.constraint, { includePrerelease: true });
+	} catch {
+		return { ...c, status: "UNKNOWN", reason: "could not interpret engines.dsh " + c.constraint };
+	}
+	if (!range.test(version)) {
+		return { ...c, status: "INCOMPATIBLE", reason: "engines.dsh " + c.constraint + " excludes DSH " + version };
+	}
+	const exact = range.set.some((group) => group.length === 1 && group[0].value === version);
+	return {
+		...c,
+		status: exact ? "COMPATIBLE" : "LIKELY_COMPATIBLE",
+		reason: "engines.dsh " + c.constraint + " includes DSH " + version,
+	};
+}
+
 const PRIORITY: Record<ConstraintStatus, number> = {
 	INCOMPATIBLE: 4,
 	OUTDATED: 3,
@@ -140,7 +172,9 @@ export function analyzeCompatibility(manifest: ParsedPackageJson, baseline: Comp
 			],
 		};
 	}
-	const verdicts = constraints.map((c) => ({ ...classifyConstraint(c.packageName, c.constraint, baseline), source: c.source }));
+	const verdicts = constraints.map((c) =>
+		c.source === "engines.dsh" ? classifyEngine(c, baseline) : { ...classifyConstraint(c.packageName, c.constraint, baseline), source: c.source },
+	);
 	const worst = verdicts.reduce<ConstraintStatus>((acc, v) => (PRIORITY[v.status] > PRIORITY[acc] ? v.status : acc), "COMPATIBLE");
 	const findings: Finding[] = verdicts.map((v) => ({
 		category: "COMPATIBILITY",
